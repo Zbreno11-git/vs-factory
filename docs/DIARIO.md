@@ -1,0 +1,26 @@
+# Diário de bordo — VS Factory
+
+> Uma entrada por sessão, a mais nova no topo. Narrativa: feito, decidido e por quê, aprendido.
+
+## 16/12/2026 — Sessão 1: do zero a uma base validada no PC do Breno
+
+**Feito.** Lidas as três specs v3 (o pedido citava v2; o arquivo enviado era v3). Repositório público criado com o
+`gh` do PC. Três investigações paralelas com relatórios em `docs/estudos/` (StemDeck, MVSEP/aquisição, processamento
+musical), com provas de conceito no container e no Windows. Pacote `vs_factory` com catálogo SQLite, importador,
+cliente MVSEP, separação local, render, medição, click, vs_live, QC, CLI e MCP; 25 testes offline. Validação de ponta
+a ponta no Windows: setlist (876) importado, montagem separada localmente em 77 s, v1 e v2 a −18,00 LUFS, remix
+idempotente sem nova separação, grade em 2,8 s, vs_live com L mudo no pré-roll. Números em
+`docs/VALIDACAO-2026-12-16.md`.
+
+**Decidido.** D1–D11 em `docs/DECISOES.md`. A principal mudança de direção proposta: separação local como trilha de
+custo zero para prévias, MVSEP reservado ao que vai para o palco (D2).
+
+**Achado.** A montagem do Breno permite medir SDR real (solos e soma do mesmo trecho): ~20 dB de concordância entre
+o SC-Former Small local e o Medium do MVSEP. A regra de seleção de versão de ±2 s falha em 3 de 5 músicas reais.
+Com normalização a −18 LUFS, baixar o baixo 1,5 dB subiu o ganho comum de +1,31 para +1,91 dB: o balanço muda, o
+volume percebido do conjunto fica.
+
+**Não verificado.** Job real no MVSEP (sem chave); qualquer música do repertório; escuta do Breno; roteamento L/R
+na mesa e no player; yt-dlp.
+
+**Próximo.** Sessão 2: primeira música real (fonte autorizada) por MVSEP e local, comparação A/B na escuta.
