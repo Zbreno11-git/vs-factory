@@ -35,7 +35,11 @@ def main(mont: str, de: str, be: str, out: str | None = None) -> dict:
     assert sr == sr_d == sr_b, "taxas diferentes"
     n = min(len(x), len(d), len(b))
     x, d, b = x[:n], d[:n], b[:n]
-    seg = lambda a, t0, t1: a[int((t0 + EDGE) * sr): int((t1 - EDGE) * sr)]
+    L = int(round((8 - 2 * EDGE) * sr))  # comprimento fixo: todos os trechos comparados têm o mesmo número de amostras
+
+    def seg(a, t0, _t1):
+        i0 = int(round((t0 + EDGE) * sr))
+        return a[i0: i0 + L]
     rows = []
     for i, name in enumerate(SONGS):
         t = 24 * i

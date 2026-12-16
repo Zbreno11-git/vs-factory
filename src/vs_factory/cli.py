@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             _p(ops.status())
         elif a.cmd == "review":
             _p(ops.review(a.recording))
-    except (KeyError, ValueError, RuntimeError) as e:
+    except (KeyError, ValueError, RuntimeError, OSError) as e:
         print(f"erro: {e}", file=sys.stderr)
         return 2
     return 0
