@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+# dados, áudio, segredos e banco nunca entram no Git
+.env
+*.sqlite3
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.ckpt
+data/
+VSFactoryData/
