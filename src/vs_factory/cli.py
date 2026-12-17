@@ -29,7 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--provenance", default="local")
     p = sub.add_parser("separate", help="obtém bateria e baixo (mvsep | msst_local | import)")
     p.add_argument("--recording", required=True)
-    p.add_argument("--provider", default="mvsep", choices=["mvsep", "msst_local", "import"])
+    p.add_argument("--provider", default="msst_local", choices=["msst_local", "mvsep", "import"])
     p.add_argument("--drums", type=Path)
     p.add_argument("--bass", type=Path)
     p = sub.add_parser("mix", help="nova revisão de mix reaproveitando os stems")

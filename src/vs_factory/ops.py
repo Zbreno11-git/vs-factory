@@ -142,7 +142,7 @@ class Ops:
         return {"recording_id": recording_id, "sha256": sha, "path": self._rel(dest), **info}
 
     # ------------------------------------------------------------------ separação
-    def separate(self, recording_id: str, provider: str = "mvsep", drums: Path | None = None, bass: Path | None = None) -> dict:
+    def separate(self, recording_id: str, provider: str = "msst_local", drums: Path | None = None, bass: Path | None = None) -> dict:
         rec = self._rec(recording_id)
         sha = rec["selected_asset"]
         if not sha:

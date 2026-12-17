@@ -2,6 +2,20 @@
 
 > Uma entrada por sessão, a mais nova no topo. Narrativa: feito, decidido e por quê, aprendido.
 
+## 17/12/2026 — Sessão 2: primeira música real, separada pelo MVSEP e no PC
+
+**Feito.** Uso de créditos premium do MVSEP desligado pela API (`/app/disable_premium`; `premium_enabled` 1 → 0).
+Tennessee Whiskey (Traveller, 4:53) achada por ytmusicapi (candidato único) e baixada com yt-dlp (Opus 118 kbps,
+com perdas) → FLAC. Primeiro job real no MVSEP: 1 POST, 159 s. Separação local: 256 s. Mix Natural −18,00 LUFS.
+Teste de −2 semitons só no baixo (Rubber Band no FFmpeg): 9 s, mesmo comprimento, ~3 ms de atraso.
+
+**Decidido.** D12: separação local vira padrão (Breno preferiu levemente a local no A/B). D13 proposto: tom só no baixo.
+
+**Achado.** Beat This! deu 150 BPM em 12/8 (contou colcheias): click errado; métrica precisa de correção humana.
+yt-dlp no Windows precisou de `yt-dlp[default]` + `deno` (pip). MSST recebia FLAC renomeado para `input.wav` (corrigido).
+
+**Não verificado.** Escuta do Breno no baixo transposto; A/B em rock denso e pop.
+
 ## 16/12/2026 — Sessão 1: do zero a uma base validada no PC do Breno
 
 **Feito.** Lidas as três specs v3 (o pedido citava v2; o arquivo enviado era v3). Repositório público criado com o

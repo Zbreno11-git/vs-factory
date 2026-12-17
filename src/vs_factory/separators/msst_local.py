@@ -17,7 +17,7 @@ def separate(src: Path, out_dir: Path, python: str, msst_dir: str, config: str, 
         inp = Path(td) / "in"
         store = Path(td) / "out"
         inp.mkdir()
-        shutil.copy2(src, inp / "input.wav")
+        shutil.copy2(src, inp / f"input{src.suffix.lower()}")  # mantém a extensão real (FLAC, WAV)
         cmd = [python, str(Path(msst_dir) / "inference.py"), "--model_type", model_type, "--config_path", config,
                "--start_check_point", ckpt, "--input_folder", str(inp), "--store_dir", str(store)]
         t = time.time()

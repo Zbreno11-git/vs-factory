@@ -15,6 +15,8 @@
 | D8 | Cliente MVSEP próprio com httpx | Clientes existentes: token na query (MIT), sem licença (oficial), TypeScript (Aurora) | agente, 16/12 | mvsep-client como dependência | — |
 | D9 | Sem frontend na primeira etapa | Pedido do Breno | Breno, 16/12 | — | Breno pedir |
 | D10 | Repositório público no GitHub | Pedido do Breno ("pode ser público por enquanto") | Breno, 16/12 | Privado | Entrar dado sensível ou áudio (nunca entra) |
+| D12 | **Separação padrão passa a ser local (SC-Former Small no PC), custo zero.** MVSEP vira 2ª opção por faixa | Tennessee Whiskey (17/12): A/B no mesmo volume, Breno achou a local "um pouquinho melhor"; medição: volume igual (0,1 dB), grave idêntico, diferença só no baixo 350 Hz–8 kHz (local 1–2 dB a menos) | Breno, 17/12 | MVSEP como padrão (D1): gasta cota sem ganho audível nesta faixa | Breno ouvir uma faixa com equalização ruim ou vazamento; repetir A/B num rock denso e numa pop |
+| D13 | Troca de tom só no baixo; bateria intocada | Bateria não tem altura definida; o artefato de pitch shift fica restrito ao baixo. Teste −2 semitons com Rubber Band (filtro do FFmpeg): 9 s para 4:53, mesmo número de amostras, atraso medido ~3 ms a compensar | agente, 17/12 (proposta) | Transpor a mix inteira (artefatos em pratos e caixa); procurar gravação no tom (raramente existe) | Escuta do Breno reprovar o timbre do baixo transposto |
 | D11 | Pedalboard fora da cadeia padrão | GPL-3.0; Limiter deixou +1,26 dBTP passar | agente, 16/12 | — | Necessidade de VST3 e licença compatível |
 
 ## Formato de um gatilho bom

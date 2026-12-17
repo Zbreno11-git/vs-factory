@@ -30,6 +30,11 @@ Cada sessão é um pacote de 1 a 2 h com fim verificável e entrada no diário.
 - [ ] Mesma faixa pelo SC-Former Small local; A/B no mesmo volume com o Breno
 - [ ] Fixture sanitizada da resposta real em `tests/fixtures/`
 
+### ⬜ Sessão 2b — Tom e métrica (aberta em 17/12 a pedido do Breno)
+- [ ] `vs mix --semitones N`: Rubber Band só no baixo, atraso compensado por correlação, chave de render inclui N
+- [ ] Grade: detectar 12/8 e meio/dobro/triplo do tempo; `vs grid --beats-per-bar/--bpm` para correção humana
+- [ ] Tom original por música (estimativa + confirmação do Breno) no catálogo
+
 ### ⬜ Sessão 3 — Aquisição e cobertura
 - [ ] Provedor de pasta local com leitura de tags; MusicBrainz para duração/ISRC
 - [ ] Regra de seleção nova (max(3 %, 6 s), duração modal) com testes das 5 músicas medidas

@@ -47,12 +47,13 @@ real do repertório com fonte autorizada.
 
 | Fronteira | Regra (e o gatilho que a reabre) |
 |---|---|
-| Separador principal | MVSEP SC-Former 150 (qualidade aprovada pelo Breno). Reserva local: SC-Former Small (ZFTurbo). Reabre se a API gratuita recusar o 150 ou a cota real < 10/dia |
+| Separador padrão | **Local, SC-Former Small no PC (custo zero)**, decisão do Breno em 17/12 (D12). MVSEP SC-Former 150 só quando ele reprovar uma faixa na escuta. Conta MVSEP com premium desligado via API |
 | Render | numpy float64 é a referência; FFmpeg `amix normalize=0` só como verificação cruzada. Reabre se precisar de efeitos com latência |
 | Medidor | FFmpeg `loudnorm print_format=json` (2 casas). Nunca o Summary do `ebur128` (1 casa) |
 | Alvo de nível | −18 LUFS integrados, teto −1,5 dBTP, ganho comum linear (`plan_gain`). Reabre após a passagem de som real |
 | Grade | Beat This! `final0` na mix original (nunca no baixo solo). Downbeat só acentua após confirmação humana |
 | Click | Seno curto com envelope; pulsos em `round(t·sr)`; pré-roll com BPM do início da grade ou informado |
+| Tom | Transpor só o baixo (Rubber Band), bateria intocada, compensar atraso medido (D13). Ainda não está na CLI |
 | Frontend | Nenhum nesta etapa (decisão do Breno). Reabre quando ele pedir |
 | Fila/worker | Ainda síncrono na CLI. Entra na sessão 3, antes de processar mais de uma música por vez |
 
