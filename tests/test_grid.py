@@ -88,3 +88,9 @@ def test_pulso_lento_parte_do_inicio_de_compasso():
     c = g(b, d, bpm_hint=50, beats_per_bar=4)
     assert abs(c["beats"][1] - 0.4 - 1.2) < 1e-6 or abs(c["beats"][0] - 0.4) < 1e-6
     assert abs(c["downbeats"][0] - 0.4) < 1e-6 and abs(c["bpm"] - 50) < 0.5
+
+
+def test_bpm_nao_sofre_degrau_de_20_ms():
+    b = np.round(np.arange(0, 60, 60 / 171) / 0.02) * 0.02    # 171 BPM quantizado em quadros de 20 ms
+    r = g(list(b), list(b[::4]))
+    assert abs(r["bpm"] - 171) < 1 and abs(r["bpm_inicio"] - 171) < 6

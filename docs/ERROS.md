@@ -52,3 +52,6 @@ compasso também viram meio compasso nesses trechos. Pego quando o Breno pediu c
 
 **O antídoto:** BPM local em janelas de 10 s antes de concluir; nível pelo tempo coberto; compasso só com inícios de
 trechos sem correção; arquivo de conferência (música + click) para o ouvido do Breno.
+
+**Mesma classe, 17/12 (26, Caamp):** a mediana dos intervalos deu 166,7 BPM numa música estável a ~171: o modelo
+marca em quadros de 20 ms e os intervalos só valem 0,34 ou 0,36 s. Andamento agora é batidas por tempo decorrido.

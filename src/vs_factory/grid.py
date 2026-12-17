@@ -107,6 +107,10 @@ def bar_starts(idx: np.ndarray, n: int, size: int) -> tuple[list[int], list[int]
     return [x for x in out if x < size], changes
 
 
+def span_bpm(b: np.ndarray) -> float:
+    return float(60.0 * (len(b) - 1) / (b[-1] - b[0])) if len(b) > 1 and b[-1] > b[0] else 0.0
+
+
 def local_bpm(beats: np.ndarray, win_s: float = 10.0) -> list[float]:
     res = []
     for t0 in np.arange(beats[0], beats[-1] - win_s, win_s):
@@ -138,7 +142,10 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         grid = np.concatenate([back, grid])
         clean = np.concatenate([np.zeros(back.size, bool), clean])
     giv = np.diff(grid)
-    bpm = float(60.0 / np.median(giv))
+    # o modelo marca batidas em quadros de 20 ms: a mediana dos intervalos salta entre degraus (0,34 s = 176,5 BPM;
+    # 0,36 s = 166,7 BPM). Andamento = batidas por tempo decorrido, que média esse degrau fora.
+    loc0 = local_bpm(grid) if grid[-1] - grid[0] > 20 else []
+    bpm = float(np.median(loc0)) if loc0 else span_bpm(grid)
     # compasso: inícios detectados presos na batida mais próxima (até 1/4 de período). O detector perde inícios
     # de compasso com frequência; por isso o compasso é a fórmula (tempos e fase) com que mais inícios detectados
     # concordam, e a grade de compassos é regular a partir dela.
@@ -193,8 +200,8 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         "beats": [round(float(b), 4) for b in grid],
         "downbeats": [round(float(grid[k]), 4) for k in down_idx],
         "beats_brutos": [round(float(b), 4) for b in raw], "downbeats_brutos": [round(float(d), 4) for d in rawd],
-        "bpm": round(bpm, 1), "bpm_inicio": round(float(60 / np.median(giv[:8])), 1),
-        "bpm_fim": round(float(60 / np.median(giv[-8:])), 1), "bpm_local_10s": loc,
+        "bpm": round(bpm, 1), "bpm_inicio": round(span_bpm(grid[:9]), 1),
+        "bpm_fim": round(span_bpm(grid[-9:]), 1), "bpm_local_10s": loc,
         "beats_por_compasso": bpb, "alternativas_bpm": alternativas,
         "confianca": {"nivel": nivel, "corrigidas_pct": round(100 * fixed, 1), "puladas": skipped, "inseridas": inserted,
                       "compassos_consistentes_pct": round(100 * bar_ok, 1),
