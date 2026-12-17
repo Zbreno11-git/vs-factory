@@ -72,3 +72,11 @@ def test_compasso_quebrado_desloca_a_fase_e_erro_isolado_nao():
     assert r["confianca"]["deslocamentos_de_compasso_s"] == [31.0]
     d = np.round(np.array(r["downbeats"]) / 0.5).astype(int)
     assert 40 in d and 41 not in d and 62 in d and 64 not in d and 66 in d  # 60→62 vira o compasso de 2
+
+
+def test_inicios_de_compasso_no_trecho_dobrado_nao_viram_compasso_de_2():
+    p = 0.5
+    b = list(np.arange(0, 30, p)) + list(np.arange(30, 45, p / 2)) + list(np.arange(45, 75, p))
+    d = list(np.arange(0, 30, 4 * p)) + list(np.arange(30, 45, 4 * p / 2)) + list(np.arange(46, 75, 4 * p))
+    r = g(b, d)
+    assert r["beats_por_compasso"] == 4 and abs(r["bpm"] - 120) < 1

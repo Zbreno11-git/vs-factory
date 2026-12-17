@@ -38,14 +38,16 @@ def _dominant_period(iv: np.ndarray) -> float:
     return float(2 ** np.median(sel))
 
 
-def normalize_level(raw: np.ndarray, period: float) -> tuple[np.ndarray, int, int]:
+def normalize_level(raw: np.ndarray, period: float) -> tuple[np.ndarray, int, int, np.ndarray]:
     """Mantém a grade num só nível métrico. O detector troca de nível no meio da música (passa a marcar
     colcheias ou deixa de marcar metade dos tempos); aqui cada passo escolhe a batida bruta mais perto de um
     período à frente, pula subdivisões e preenche tempos que faltam. O período segue o andamento devagar (média
-    móvel), então acelerações reais passam. Devolve (batidas, puladas, inseridas)."""
+    móvel), então acelerações reais passam. Devolve (batidas, puladas, inseridas, limpa), onde limpa marca as
+    batidas que vieram do detector sem correção no passo que levou a elas."""
     if raw.size < 2:
-        return raw, 0, 0
+        return raw, 0, 0, np.ones(raw.size, bool)
     out = [float(raw[0])]
+    clean = [True]
     P = period
     j = 1
     skipped = inserted = 0
@@ -57,23 +59,26 @@ def normalize_level(raw: np.ndarray, period: float) -> tuple[np.ndarray, int, in
         if win:
             k = min(win, key=lambda k: abs(raw[k] - last - P))
             skipped += k - j
+            clean.append(k == j)
             gap = raw[k] - last
             out.append(float(raw[k]))
             P = 0.85 * P + 0.15 * gap
             j = k + 1
         elif cand:                      # só subdivisões antes de 0,65 P: descarta e segue
             skipped += len(cand)
+            clean[-1] = False
             j = cand[-1] + 1
         else:                           # buraco: preenche com tempos no período atual
             gap = raw[j] - last
             m = max(1, int(round(gap / P)))
             if m == 1:
-                out.append(float(raw[j])); j += 1
+                out.append(float(raw[j])); clean.append(True); j += 1
                 continue
             step = gap / m
             out.extend(last + step * i for i in range(1, m))
+            clean.extend([False] * (m - 1))
             inserted += m - 1
-    return np.asarray(out), skipped, inserted
+    return np.asarray(out), skipped, inserted, np.asarray(clean, bool)
 
 
 def bar_starts(idx: np.ndarray, n: int, size: int) -> tuple[list[int], list[int]]:
@@ -121,7 +126,7 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
     if iv.size < 4:
         raise ValueError("batidas insuficientes para uma grade")
     P0 = 60.0 / bpm_hint if bpm_hint else _dominant_period(iv)
-    grid, skipped, inserted = normalize_level(raw, P0)
+    grid, skipped, inserted, clean = normalize_level(raw, P0)
     giv = np.diff(grid)
     bpm = float(60.0 / np.median(giv))
     # compasso: inícios detectados presos na batida mais próxima (até 1/4 de período). O detector perde inícios
@@ -134,11 +139,16 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
             snapped.append(k)
     idx = np.asarray(snapped, int)
 
+    # onde o detector estava em outro nível, os inícios de compasso dele também estão (meio compasso): só
+    # contam pares de inícios com todas as batidas entre eles vindas do detector sem correção
+    cs = np.concatenate([[0], np.cumsum(~clean)])
+    pairs = [(a, b) for a, b in zip(idx[:-1], idx[1:]) if cs[b + 1] - cs[a] == 0]
+
     def agreement(n: int) -> float:
-        """Fração de pares consecutivos de inícios detectados separados por um número inteiro de compassos."""
-        if idx.size < 2:
+        """Fração de pares consecutivos de inícios (em trecho limpo) separados por um número inteiro de compassos."""
+        if not pairs:
             return 0.0
-        return float(np.mean(np.diff(idx) % n == 0))
+        return float(np.mean([(b - a) % n == 0 for a, b in pairs]))
 
     if beats_per_bar:
         bpb = int(beats_per_bar)
@@ -147,6 +157,7 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         best = max(scores.values())
         bpb = next(n for n in (4, 6, 3, 2) if scores[n] >= 0.85 * best)
     bar_ok = agreement(bpb)
+    idx = np.asarray([k for k in idx if clean[k]], int)
     down_idx, phase_changes = bar_starts(idx, bpb, grid.size)
     loc = local_bpm(grid)
     fixed = (skipped + inserted) / max(1, raw.size)
