@@ -126,7 +126,17 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
     if iv.size < 4:
         raise ValueError("batidas insuficientes para uma grade")
     P0 = 60.0 / bpm_hint if bpm_hint else _dominant_period(iv)
-    grid, skipped, inserted, clean = normalize_level(raw, P0)
+    start = raw
+    if bpm_hint and rawd.size and 60.0 / bpm_hint > 1.3 * float(np.median(iv)):
+        # nível mais lento que o detectado (ex.: 12/8 contado em semínima pontuada): a grade parte de um início
+        # de compasso, senão a fase do pulso fica ao acaso; o trecho antes dele é preenchido para trás
+        start = raw[raw >= rawd[0] - 0.05]
+    grid, skipped, inserted, clean = normalize_level(start, P0)
+    if start is not raw and grid.size > 1:
+        step = float(np.median(np.diff(grid[:8])))
+        back = np.arange(grid[0] - step, raw[0] - step / 2, -step)[::-1]
+        grid = np.concatenate([back, grid])
+        clean = np.concatenate([np.zeros(back.size, bool), clean])
     giv = np.diff(grid)
     bpm = float(60.0 / np.median(giv))
     # compasso: inícios detectados presos na batida mais próxima (até 1/4 de período). O detector perde inícios

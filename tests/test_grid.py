@@ -80,3 +80,11 @@ def test_inicios_de_compasso_no_trecho_dobrado_nao_viram_compasso_de_2():
     d = list(np.arange(0, 30, 4 * p)) + list(np.arange(30, 45, 4 * p / 2)) + list(np.arange(46, 75, 4 * p))
     r = g(b, d)
     assert r["beats_por_compasso"] == 4 and abs(r["bpm"] - 120) < 1
+
+
+def test_pulso_lento_parte_do_inicio_de_compasso():
+    b = list(np.arange(0, 60, 0.4))            # colcheias de 12/8; primeiro compasso começa na 2ª colcheia
+    d = b[1::12]
+    c = g(b, d, bpm_hint=50, beats_per_bar=4)
+    assert abs(c["beats"][1] - 0.4 - 1.2) < 1e-6 or abs(c["beats"][0] - 0.4) < 1e-6
+    assert abs(c["downbeats"][0] - 0.4) < 1e-6 and abs(c["bpm"] - 50) < 0.5
