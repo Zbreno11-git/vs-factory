@@ -62,3 +62,13 @@ def test_inicio_de_compasso_perdido_nao_derruba_o_compasso():
     r = g(b, d)
     assert r["beats_por_compasso"] == 4 and r["confianca"]["compassos_consistentes_pct"] == 100.0
     assert len(r["downbeats"]) == 30
+
+
+def test_compasso_quebrado_desloca_a_fase_e_erro_isolado_nao():
+    b = list(np.arange(0, 60, 0.5))
+    idx = list(range(0, 40, 4)) + [41] + list(range(44, 60, 4)) + list(range(62, 120, 4))   # erro isolado em 41; 2/4 em 60
+    r = g(b, [b[i] for i in idx])
+    assert r["beats_por_compasso"] == 4
+    assert r["confianca"]["deslocamentos_de_compasso_s"] == [31.0]
+    d = np.round(np.array(r["downbeats"]) / 0.5).astype(int)
+    assert 40 in d and 41 not in d and 62 in d and 64 not in d and 66 in d  # 60→62 vira o compasso de 2

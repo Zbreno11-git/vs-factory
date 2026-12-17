@@ -76,6 +76,32 @@ def normalize_level(raw: np.ndarray, period: float) -> tuple[np.ndarray, int, in
     return np.asarray(out), skipped, inserted
 
 
+def bar_starts(idx: np.ndarray, n: int, size: int) -> tuple[list[int], list[int]]:
+    """Inícios de compasso a cada n batidas, preenchendo os que o detector perdeu. Um início fora da fase só muda a
+    fase se o início detectado seguinte confirmar (um erro isolado não desloca a grade). Devolve (inícios, mudanças)."""
+    if idx.size == 0:
+        return list(range(0, size, n)), []
+    out: list[int] = []
+    changes: list[int] = []
+    cur = int(idx[0]) % n
+    for a, k in enumerate(idx):
+        k = int(k)
+        if (k - cur) % n:
+            nxt = int(idx[a + 1]) if a + 1 < idx.size else None
+            if nxt is not None and (nxt - k) % n == 0:
+                changes.append(k)
+                start = out[-1] + n if out else cur
+                out.extend(range(start, k, n))
+                out.append(k)
+                cur = k
+                continue
+        while (out[-1] + n if out else cur) <= k:
+            out.append(out[-1] + n if out else cur)
+    nxt = out[-1] + n if out else cur
+    out.extend(range(nxt, size, n))
+    return [x for x in out if x < size], changes
+
+
 def local_bpm(beats: np.ndarray, win_s: float = 10.0) -> list[float]:
     res = []
     for t0 in np.arange(beats[0], beats[-1] - win_s, win_s):
@@ -108,20 +134,20 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
             snapped.append(k)
     idx = np.asarray(snapped, int)
 
-    def agreement(n: int) -> tuple[float, int]:
-        if idx.size == 0:
-            return 0.0, 0
-        ph = np.bincount(idx % n, minlength=n)
-        return float(ph.max() / idx.size), int(np.argmax(ph))
+    def agreement(n: int) -> float:
+        """Fração de pares consecutivos de inícios detectados separados por um número inteiro de compassos."""
+        if idx.size < 2:
+            return 0.0
+        return float(np.mean(np.diff(idx) % n == 0))
 
     if beats_per_bar:
         bpb = int(beats_per_bar)
-    else:   # empate: 4, 6, 3, 2 (o múltiplo vence: 2 sempre "concorda" com 4, e 3 com 6)
-        scores = {n: agreement(n)[0] for n in (4, 6, 3, 2)}
-        best = max(scores.values())   # 85 %: dados reais têm inícios fora do lugar; 2 e 3 sempre pontuam mais
+    else:   # empate: 4, 6, 3, 2 (o múltiplo vence: 2 sempre "concorda" com 4, e 3 com 6). 85 %: dados reais
+        scores = {n: agreement(n) for n in (4, 6, 3, 2)}   # têm inícios fora do lugar
+        best = max(scores.values())
         bpb = next(n for n in (4, 6, 3, 2) if scores[n] >= 0.85 * best)
-    bar_ok, phase = agreement(bpb)
-    down_idx = list(range(phase, grid.size, bpb))
+    bar_ok = agreement(bpb)
+    down_idx, phase_changes = bar_starts(idx, bpb, grid.size)
     loc = local_bpm(grid)
     fixed = (skipped + inserted) / max(1, raw.size)
     motivos = []
@@ -129,6 +155,9 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         motivos.append(f"{fixed:.0%} das batidas do detector estavam em outro nível (subdivisão ou tempo faltando) e foram corrigidas")
     if not beats_per_bar and bar_ok < 0.8:
         motivos.append(f"só {bar_ok:.0%} dos inícios de compasso detectados caem num compasso regular de {bpb}")
+    if phase_changes:
+        motivos.append(f"{len(phase_changes)} ponto(s) em que o compasso se desloca (compasso quebrado ou erro do "
+                       f"detector): {', '.join(f'{grid[k]:.0f} s' for k in phase_changes[:6])}")
     if loc and (max(loc) - min(loc)) > 0.12 * bpm:
         motivos.append(f"andamento varia de {min(loc):.0f} a {max(loc):.0f} BPM ao longo da música")
     alternativas = [round(bpm / 2, 1), round(bpm * 2, 1)]
@@ -148,6 +177,7 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         "beats_por_compasso": bpb, "alternativas_bpm": alternativas,
         "confianca": {"nivel": nivel, "corrigidas_pct": round(100 * fixed, 1), "puladas": skipped, "inseridas": inserted,
                       "compassos_consistentes_pct": round(100 * bar_ok, 1),
+                      "deslocamentos_de_compasso_s": [round(float(grid[k]), 2) for k in phase_changes],
                       "motivos": motivos},
         "informado": {"bpm": bpm_hint, "beats_por_compasso": beats_per_bar},
         "downbeat_confirmado": bool(confirmed), "correcoes": [],
