@@ -26,23 +26,120 @@ def detect(audio_path: Path, checkpoint: str | None = None) -> dict:
                      source="beat_this", version=BEAT_THIS_SHA, timing={"load_s": round(t_load, 2), "infer_s": round(t_inf, 2)})
 
 
+def _dominant_period(iv: np.ndarray) -> float:
+    """Período mais frequente (pico do histograma em escala log, bins de 1/20 de oitava)."""
+    lg = np.log2(iv[(iv > 0.15) & (iv < 2.5)])
+    h, e = np.histogram(lg, bins=np.arange(np.log2(0.15), np.log2(2.5), 0.05))
+    k = int(np.argmax(h))
+    sel = lg[(lg >= e[k] - 0.05) & (lg < e[k + 1] + 0.05)]
+    return float(2 ** np.median(sel))
+
+
+def normalize_level(raw: np.ndarray, period: float) -> tuple[np.ndarray, int, int]:
+    """Mantém a grade num só nível métrico. O detector troca de nível no meio da música (passa a marcar
+    colcheias ou deixa de marcar metade dos tempos); aqui cada passo escolhe a batida bruta mais perto de um
+    período à frente, pula subdivisões e preenche tempos que faltam. O período segue o andamento devagar (média
+    móvel), então acelerações reais passam. Devolve (batidas, puladas, inseridas)."""
+    if raw.size < 2:
+        return raw, 0, 0
+    out = [float(raw[0])]
+    P = period
+    j = 1
+    skipped = inserted = 0
+    n = raw.size
+    while j < n:
+        last = out[-1]
+        cand = [k for k in range(j, n) if raw[k] - last <= 1.45 * P]
+        win = [k for k in cand if raw[k] - last >= 0.65 * P]
+        if win:
+            k = min(win, key=lambda k: abs(raw[k] - last - P))
+            skipped += k - j
+            gap = raw[k] - last
+            out.append(float(raw[k]))
+            P = 0.85 * P + 0.15 * gap
+            j = k + 1
+        elif cand:                      # só subdivisões antes de 0,65 P: descarta e segue
+            skipped += len(cand)
+            j = cand[-1] + 1
+        else:                           # buraco: preenche com tempos no período atual
+            gap = raw[j] - last
+            m = max(1, int(round(gap / P)))
+            if m == 1:
+                out.append(float(raw[j])); j += 1
+                continue
+            step = gap / m
+            out.extend(last + step * i for i in range(1, m))
+            inserted += m - 1
+    return np.asarray(out), skipped, inserted
+
+
+def local_bpm(beats: np.ndarray, win_s: float = 10.0) -> list[float]:
+    res = []
+    for t0 in np.arange(beats[0], beats[-1] - win_s, win_s):
+        b = beats[(beats >= t0) & (beats < t0 + win_s)]
+        if b.size > 2:
+            res.append(round(60 * (b.size - 1) / (b[-1] - b[0]), 1))
+    return res
+
+
 def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: str, timing: dict | None = None,
-              jump_ratio: float = 0.25) -> dict:
-    iv = np.diff(beats)
-    bpm = float(60.0 / np.median(iv)) if iv.size else None
-    flags = []
-    if iv.size:
-        med = np.median(iv)
-        for i in np.flatnonzero(np.abs(iv - med) > jump_ratio * med):
-            flags.append({"t": round(float(beats[i]), 3), "tipo": "salto_de_intervalo", "intervalo_s": round(float(iv[i]), 3)})
-    # compasso indicativo: mediana de batidas entre downbeats
-    bpb = None
-    if downbeats.size >= 2:
-        counts = [int(((beats >= a) & (beats < b)).sum()) for a, b in zip(downbeats[:-1], downbeats[1:])]
-        bpb = int(np.median(counts)) if counts else None
+              bpm_hint: float | None = None, beats_per_bar: int | None = None, confirmed: bool = False) -> dict:
+    """Grade revisada. `beats_brutos` guarda o que o detector deu; `beats` é a grade num nível só.
+    bpm_hint (do Breno) escolhe o nível; beats_per_bar (do Breno) refaz os inícios de compasso."""
+    raw = np.asarray(beats, float)
+    rawd = np.asarray(downbeats, float)
+    iv = np.diff(raw)
+    if iv.size < 4:
+        raise ValueError("batidas insuficientes para uma grade")
+    P0 = 60.0 / bpm_hint if bpm_hint else _dominant_period(iv)
+    grid, skipped, inserted = normalize_level(raw, P0)
+    giv = np.diff(grid)
+    bpm = float(60.0 / np.median(giv))
+    # compasso: inícios detectados presos na batida mais próxima (até 1/4 de período)
+    snapped = []
+    for d in rawd:
+        k = int(np.argmin(np.abs(grid - d)))
+        if abs(grid[k] - d) < 0.25 * np.median(giv) and (not snapped or k > snapped[-1]):
+            snapped.append(k)
+    counts = np.diff(snapped) if len(snapped) > 1 else np.array([], int)
+    if beats_per_bar:
+        bpb = int(beats_per_bar)
+        first = snapped[0] if snapped else 0
+        first %= bpb
+        down_idx = list(range(first, grid.size, bpb))
+        bar_ok = None
+    else:
+        vals, cnt = np.unique(counts, return_counts=True) if counts.size else (np.array([]), np.array([]))
+        bpb = int(vals[np.argmax(cnt)]) if vals.size else None
+        bar_ok = float(cnt.max() / cnt.sum()) if cnt.size else 0.0
+        down_idx = snapped
+    loc = local_bpm(grid)
+    fixed = (skipped + inserted) / max(1, raw.size)
+    motivos = []
+    if fixed > 0.05:
+        motivos.append(f"{fixed:.0%} das batidas do detector estavam em outro nível (subdivisão ou tempo faltando) e foram corrigidas")
+    if bar_ok is not None and bar_ok < 0.8:
+        motivos.append(f"só {bar_ok:.0%} dos compassos têm {bpb} tempos")
+    if loc and (max(loc) - min(loc)) > 0.12 * bpm:
+        motivos.append(f"andamento varia de {min(loc):.0f} a {max(loc):.0f} BPM ao longo da música")
+    alternativas = [round(bpm / 2, 1), round(bpm * 2, 1)]
+    if bpb in (3, 6) and bpm >= 110:
+        alternativas.insert(0, round(bpm / 3, 1))
+        motivos.append(f"compasso de {bpb} rápido: pode ser 12/8 ou 6/8, com pulso sentido em {bpm / 3:.0f} BPM")
+    nivel = "alta" if not motivos else ("media" if fixed <= 0.15 and len(motivos) == 1 else "baixa")
+    if confirmed:
+        nivel = "confirmada"
     return {
         "source": source, "version": version, "timing": timing or {},
-        "beats": [round(float(b), 4) for b in beats], "downbeats": [round(float(d), 4) for d in downbeats],
-        "bpm_mediana": round(bpm, 2) if bpm else None, "beats_por_compasso": bpb,
-        "alertas": flags, "downbeat_confirmado": False, "correcoes": [],
+        "beats": [round(float(b), 4) for b in grid],
+        "downbeats": [round(float(grid[k]), 4) for k in down_idx],
+        "beats_brutos": [round(float(b), 4) for b in raw], "downbeats_brutos": [round(float(d), 4) for d in rawd],
+        "bpm": round(bpm, 1), "bpm_inicio": round(float(60 / np.median(giv[:8])), 1),
+        "bpm_fim": round(float(60 / np.median(giv[-8:])), 1), "bpm_local_10s": loc,
+        "beats_por_compasso": bpb, "alternativas_bpm": alternativas,
+        "confianca": {"nivel": nivel, "corrigidas_pct": round(100 * fixed, 1), "puladas": skipped, "inseridas": inserted,
+                      "compassos_consistentes_pct": None if bar_ok is None else round(100 * bar_ok, 1),
+                      "motivos": motivos},
+        "informado": {"bpm": bpm_hint, "beats_por_compasso": beats_per_bar},
+        "downbeat_confirmado": bool(confirmed), "correcoes": [],
     }

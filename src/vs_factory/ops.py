@@ -336,21 +336,58 @@ class Ops:
         return out
 
     # ------------------------------------------------------------------ grade e palco
-    def grid(self, recording_id: str, use: str = "source") -> dict:
+    def grid(self, recording_id: str, bpm: float | None = None, beats_per_bar: int | None = None,
+             confirm: bool = False, redetect: bool = False) -> dict:
+        """Grade num nível métrico só, com nota de confiança. bpm/beats_per_bar vêm do Breno e reaproveitam as
+        batidas brutas já detectadas (sem rodar o modelo de novo); confirm marca a grade como conferida de ouvido."""
         from . import grid as gridmod
 
         rec = self._rec(recording_id)
-        asset = self.cat.one("SELECT * FROM assets WHERE sha256=?", rec["selected_asset"])
-        src = self._abs(asset["rel_path"])
-        g = gridmod.detect(src, self.s.beat_ckpt)
-        g["analisado"] = "mix_original"
         gdir = self._abs(f"analysis/{rec['selected_asset']}")
-        atomic_write_json(gdir / "beats.json", g)
-        return {"recording_id": recording_id, "beats": len(g["beats"]), "downbeats": len(g["downbeats"]),
-                "bpm_mediana": g["bpm_mediana"], "alertas": len(g["alertas"]), "timing": g["timing"],
-                "path": self._rel(gdir / "beats.json")}
+        gpath = gdir / "beats.json"
+        old = json.loads(gpath.read_text(encoding="utf-8")) if gpath.exists() else None
+        if old and not redetect:
+            raw_b = old.get("beats_brutos", old["beats"])
+            raw_d = old.get("downbeats_brutos", old["downbeats"])
+            timing, version = old.get("timing", {}), old.get("version", gridmod.BEAT_THIS_SHA)
+            if old.get("informado"):        # correção anterior do Breno vale até ele mudar
+                bpm = bpm or old["informado"].get("bpm")
+                beats_per_bar = beats_per_bar or old["informado"].get("beats_por_compasso")
+        else:
+            asset = self.cat.one("SELECT * FROM assets WHERE sha256=?", rec["selected_asset"])
+            det = gridmod.detect(self._abs(asset["rel_path"]), self.s.beat_ckpt)
+            raw_b, raw_d, timing, version = det["beats"], det["downbeats"], det["timing"], det["version"]
+        g = gridmod.summarize(np.asarray(raw_b), np.asarray(raw_d), "beat_this", version, timing, bpm, beats_per_bar,
+                              confirm)
+        g["analisado"] = "mix_original"
+        atomic_write_json(gpath, g)
+        return {"recording_id": recording_id, "bpm": g["bpm"], "bpm_inicio": g["bpm_inicio"], "bpm_fim": g["bpm_fim"],
+                "beats_por_compasso": g["beats_por_compasso"], "confianca": g["confianca"],
+                "alternativas_bpm": g["alternativas_bpm"], "beats": len(g["beats"]), "downbeats": len(g["downbeats"]),
+                "timing": g["timing"], "path": self._rel(gpath)}
 
-    def live(self, recording_id: str, revision: int, preroll_bars: int = 2, beats_per_bar: int = 4,
+    def click_check(self, recording_id: str, click_db: float = -4.0) -> dict:
+        """Arquivo de conferência: a música original com o click da grade por cima (acento no início do compasso),
+        para o Breno ouvir se o click anda junto do começo ao fim."""
+        rec = self._rec(recording_id)
+        gpath = self._abs(f"analysis/{rec['selected_asset']}/beats.json")
+        if not gpath.exists():
+            raise ValueError("sem grade: rode `vs grid` antes")
+        g = json.loads(gpath.read_text(encoding="utf-8"))
+        asset = self.cat.one("SELECT * FROM assets WHERE sha256=?", rec["selected_asset"])
+        x, sr = aio.read(self._abs(asset["rel_path"]))
+        mix = x[:, :2] if x.shape[1] >= 2 else np.repeat(x, 2, axis=1)
+        mix = mix * (10 ** (-12 / 20) / max(1e-9, float(np.max(np.abs(mix)))))
+        ck = clickmod.build_click(sr, len(mix), [], 0, g["beats"], g["downbeats"], g["beats_por_compasso"] or 4,
+                                  click_db)
+        out = mix + ck[:, None]
+        out *= min(1.0, 10 ** (-1 / 20) / float(np.max(np.abs(out))))
+        dst = self._abs(f"analysis/{rec['selected_asset']}/conferencia_click.wav")
+        aio.write_pcm16(dst, quantize_pcm16(out), sr)
+        return {"recording_id": recording_id, "arquivo": self._rel(dst), "bpm": g["bpm"],
+                "beats_por_compasso": g["beats_por_compasso"], "confianca": g["confianca"]["nivel"]}
+
+    def live(self, recording_id: str, revision: int, preroll_bars: int = 2, beats_per_bar: int | None = None,
              preroll_bpm: float | None = None, count_only: bool = False) -> dict:
         rec = self._rec(recording_id)
         r = self.cat.one("SELECT * FROM renders WHERE recording_id=? AND revision=?", recording_id, revision)
@@ -362,7 +399,11 @@ class Ops:
         g = json.loads(gpath.read_text(encoding="utf-8"))
         rdir = self._abs(r["rel_dir"])
         base, sr = aio.read(rdir / "vs_stereo.wav")
-        bpm = preroll_bpm or (60.0 / float(np.median(np.diff(g["beats"][:5]))) if len(g["beats"]) >= 2 else 120.0)
+        if g.get("confianca", {}).get("nivel") == "baixa" and not g.get("downbeat_confirmado"):
+            raise ValueError("grade com confiança baixa: confira com `vs click-check` e corrija com "
+                             "`vs grid --bpm N --beats-per-bar M --confirmar` antes do vs_live")
+        beats_per_bar = beats_per_bar or g.get("beats_por_compasso") or 4
+        bpm = preroll_bpm or g.get("bpm_inicio") or (60.0 / float(np.median(np.diff(g["beats"][:5]))) if len(g["beats"]) >= 2 else 120.0)
         downs = g["downbeats"] if g.get("downbeat_confirmado") else []
         vs, info = clickmod.build_vs_live(base, sr, g["beats"], downs, bpm, beats_per_bar, preroll_bars,
                                           count_only=count_only)

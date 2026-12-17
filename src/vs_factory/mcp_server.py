@@ -35,6 +35,13 @@ def build():
         return ops.mix(recording_id, drums_db, bass_db, base_revision, relative, request_id, semitones)
 
     @mcp.tool()
+    def vs_grid(recording_id: str, bpm: float | None = None, beats_per_bar: int | None = None,
+                confirm: bool = False) -> dict:
+        """Grade de batidas com nota de confiança. bpm/beats_per_bar informados pelo Breno corrigem o nível e o
+        compasso sem rodar o detector de novo; confirm só quando ele conferiu de ouvido."""
+        return ops.grid(recording_id, bpm, beats_per_bar, confirm)
+
+    @mcp.tool()
     def vs_review(recording_id: str) -> dict:
         """Revisões de uma gravação com ganhos, LUFS, pico verdadeiro e arquivo para ouvir."""
         return ops.review(recording_id)

@@ -40,13 +40,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--relative", action="store_true", help="ganhos relativos à revisão base")
     p.add_argument("--semitones", type=float, help="transpõe só o baixo (ex.: -2); bateria intocada")
     p.add_argument("--request-id")
-    p = sub.add_parser("grid", help="beats e downbeats com Beat This! na mix original")
+    p = sub.add_parser("grid", help="grade de batidas (Beat This! na mix original) com nota de confiança")
+    p.add_argument("--recording", required=True)
+    p.add_argument("--bpm", type=float, help="andamento informado: escolhe o nível da grade (ex.: 50 para 12/8 lento)")
+    p.add_argument("--beats-per-bar", type=int, help="tempos por compasso informados")
+    p.add_argument("--confirmar", action="store_true", help="marca a grade como conferida de ouvido")
+    p.add_argument("--redetectar", action="store_true", help="roda o detector de novo em vez de reaproveitar")
+    p = sub.add_parser("click-check", help="música original + click da grade, para conferir de ouvido")
     p.add_argument("--recording", required=True)
     p = sub.add_parser("live", help="gera vs_live.wav (L base mono, R click) e click.wav")
     p.add_argument("--recording", required=True)
     p.add_argument("--revision", type=int, required=True)
     p.add_argument("--bars", type=int, default=2)
-    p.add_argument("--beats-per-bar", type=int, default=4)
+    p.add_argument("--beats-per-bar", type=int, help="padrão: o da grade")
     p.add_argument("--bpm", type=float, help="BPM do pré-roll (padrão: início da grade)")
     p.add_argument("--count-only", action="store_true")
     sub.add_parser("status")
@@ -72,7 +78,9 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "mix":
             _p(ops.mix(a.recording, a.drums_db, a.bass_db, a.base, a.relative, a.request_id, a.semitones))
         elif a.cmd == "grid":
-            _p(ops.grid(a.recording))
+            _p(ops.grid(a.recording, a.bpm, a.beats_per_bar, a.confirmar, a.redetectar))
+        elif a.cmd == "click-check":
+            _p(ops.click_check(a.recording))
         elif a.cmd == "live":
             _p(ops.live(a.recording, a.revision, a.bars, a.beats_per_bar, a.bpm, a.count_only))
         elif a.cmd == "status":

@@ -1,0 +1,50 @@
+import numpy as np
+import pytest
+
+from vs_factory.grid import summarize
+
+
+def g(beats, downs, **kw):
+    return summarize(np.asarray(beats), np.asarray(downs), "teste", "0", **kw)
+
+
+def test_troca_de_nivel_no_meio_volta_para_um_nivel_so():
+    # 120 BPM; de 20 s a 40 s o detector marca colcheias; de 50 s a 60 s perde metade dos tempos
+    p = 0.5
+    b = list(np.arange(0, 20, p)) + list(np.arange(20, 40, p / 2)) + list(np.arange(40, 50, p)) \
+        + list(np.arange(50, 60, 2 * p)) + list(np.arange(60, 80, p))
+    r = g(b, b[::4])
+    iv = np.diff(r["beats"])
+    assert abs(r["bpm"] - 120) < 1
+    assert iv.max() < 1.2 * p and iv.min() > 0.8 * p
+    assert r["confianca"]["nivel"] in ("media", "baixa") and r["confianca"]["puladas"] > 20
+
+
+def test_aceleracao_real_passa():
+    t, b = 0.0, []
+    for k in range(240):                       # 100 → ~120 BPM aos poucos
+        b.append(t); t += 60 / (100 + 20 * k / 239)
+    r = g(b, b[::4])
+    assert r["bpm_inicio"] < 103 and r["bpm_fim"] > 116
+    assert r["confianca"]["puladas"] == 0 and r["confianca"]["inseridas"] == 0
+
+
+def test_doze_por_oito_sugere_pulso_e_aceita_correcao():
+    b = list(np.arange(0, 60, 0.4))           # 150 colcheias por minuto, compasso de 6
+    r = g(b, b[::6])
+    assert r["beats_por_compasso"] == 6 and r["alternativas_bpm"][0] == 50.0
+    assert any("12/8" in m for m in r["confianca"]["motivos"])
+    c = g(b, b[::6], bpm_hint=50, beats_per_bar=4, confirmed=True)
+    assert abs(c["bpm"] - 50) < 0.5 and c["beats_por_compasso"] == 4
+    assert np.allclose(np.diff(c["downbeats"]), 4 * 1.2) and c["confianca"]["nivel"] == "confirmada"
+
+
+def test_grade_limpa_tem_confianca_alta():
+    b = list(np.arange(0, 60, 0.5))
+    r = g(b, b[::4])
+    assert r["confianca"]["nivel"] == "alta" and r["beats_por_compasso"] == 4
+
+
+def test_poucas_batidas():
+    with pytest.raises(ValueError):
+        g([0, 1, 2], [0])
