@@ -53,7 +53,7 @@ real do repertório com fonte autorizada.
 | Alvo de nível | −18 LUFS integrados, teto −1,5 dBTP, ganho comum linear (`plan_gain`). Reabre após a passagem de som real |
 | Grade | Beat This! `final0` na mix original (nunca no baixo solo). Downbeat só acentua após confirmação humana |
 | Click | Seno curto com envelope; pulsos em `round(t·sr)`; pré-roll com BPM do início da grade ou informado |
-| Tom | Transpor só o baixo (Rubber Band), bateria intocada, compensar atraso medido (D13). `vs mix --semitones N` (±7). Reabre se a escuta reprovar o timbre |
+| Tom | Transpor só o baixo (Rubber Band), bateria intocada, compensar atraso medido (D13). `vs mix --semitones N` (±7). Motor R3 com formante (CLI do Rubber Band 4, `VS_RUBBERBAND_BIN`); R2 do FFmpeg se faltar o binário. Transcrição para MIDI foi testada e reprovada ("sem feeling"). Reabre se a escuta reprovar o timbre |
 | Frontend | Nenhum nesta etapa (decisão do Breno). Reabre quando ele pedir |
 | Fila/worker | Ainda síncrono na CLI. Entra na sessão 3, antes de processar mais de uma música por vez |
 

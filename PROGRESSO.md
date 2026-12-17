@@ -11,6 +11,10 @@ background: nenhuma.
 click e o pré-roll estão errados. Implementar `vs grid --beats-per-bar/--bpm` (correção humana) e detectar
 meio/dobro/triplo antes de gerar o `vs_live` dela.
 
+**Pendência achada em 17/12:** `mix` usa a separação mais recente, não a do provedor padrão (D12). Paradise City
+(`r886b5953`) tem local `b0c6bcbe…` e MVSEP `8e999ea1…`; a v3 (Ré, R3) saiu da MVSEP. Falta escolher a separação por
+preferência/aprovação.
+
 **Não esquecer (só existe aqui):**
 - Tennessee Whiskey: separação local `a1a789d3…`, MVSEP `b3bdd801…`; prévias em `dados\previas` e MP3 nos arquivos do projeto.
 - Estudo Signalsmith em `%USERPROFILE%\VSFactory\estudos\signalsmith` (pode apagar; resultado em D13).
