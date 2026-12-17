@@ -9,6 +9,7 @@
 |---|---|---|---|
 | 1 | Recortei trechos de áudio por tempo arredondado nas duas pontas | 1 | Recorte = início arredondado + comprimento fixo em amostras |
 | 2 | Assumi que um arquivo do container existia no PC | 1 | Caminho de dado vem de `VS_DATA_DIR`/inbox, nunca de pasta de estudo |
+| 3 | Medi altura pelo pico do espectro num sinal processado | 1 | Altura = média ponderada pela energia na faixa, tolerância em cents |
 
 ---
 
@@ -28,3 +29,13 @@ morreu com traceback porque não tratava `OSError`. Corrigido: a CLI devolve `er
 copiado para `dados\inbox`.
 
 > **Entrada do usuário vive em `inbox/`; a CLI trata arquivo ausente como erro legível.**
+
+### 3. Medi altura pelo pico do espectro num sinal processado
+
+**17/12/2026 — teste de transposição.** `argmax` do espectro deu 92 Hz onde o alvo era 98 Hz (−2 st de 110 Hz). O
+Rubber Band estava certo: num tom puro, o phase vocoder oscila ±3 Hz em torno do alvo (medido em janelas de 0,5 s:
+94,8–100,2 Hz), e o pico do espectro inteiro cai em qualquer ponto dessa faixa. O teste é que media mal.
+
+> **Em áudio processado, o pico é instável; a média ponderada pela energia é a medida.**
+
+**O antídoto:** frequência média na faixa da fundamental e tolerância em cents (50 = meio semitom), testada em −4, −2 e +4.

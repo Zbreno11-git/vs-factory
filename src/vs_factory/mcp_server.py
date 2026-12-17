@@ -29,9 +29,10 @@ def build():
 
     @mcp.tool()
     def vs_mix(recording_id: str, request_id: str, drums_db: float | None = None, bass_db: float | None = None,
-               base_revision: int | None = None, relative: bool = False) -> dict:
-        """Cria (ou devolve, se o request_id já foi usado) uma revisão de mix com os stems existentes. Nunca chama o separador."""
-        return ops.mix(recording_id, drums_db, bass_db, base_revision, relative, request_id)
+               base_revision: int | None = None, relative: bool = False, semitones: float | None = None) -> dict:
+        """Cria (ou devolve, se o request_id já foi usado) uma revisão de mix com os stems existentes. Nunca chama o separador.
+        semitones transpõe só o baixo (bateria intocada)."""
+        return ops.mix(recording_id, drums_db, bass_db, base_revision, relative, request_id, semitones)
 
     @mcp.tool()
     def vs_review(recording_id: str) -> dict:

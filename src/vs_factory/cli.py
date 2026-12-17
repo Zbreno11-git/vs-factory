@@ -38,6 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--drums-db", type=float)
     p.add_argument("--bass-db", type=float)
     p.add_argument("--relative", action="store_true", help="ganhos relativos à revisão base")
+    p.add_argument("--semitones", type=float, help="transpõe só o baixo (ex.: -2); bateria intocada")
     p.add_argument("--request-id")
     p = sub.add_parser("grid", help="beats e downbeats com Beat This! na mix original")
     p.add_argument("--recording", required=True)
@@ -69,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "separate":
             _p(ops.separate(a.recording, a.provider, a.drums, a.bass))
         elif a.cmd == "mix":
-            _p(ops.mix(a.recording, a.drums_db, a.bass_db, a.base, a.relative, a.request_id))
+            _p(ops.mix(a.recording, a.drums_db, a.bass_db, a.base, a.relative, a.request_id, a.semitones))
         elif a.cmd == "grid":
             _p(ops.grid(a.recording))
         elif a.cmd == "live":

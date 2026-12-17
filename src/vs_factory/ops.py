@@ -241,7 +241,8 @@ class Ops:
         return row
 
     def mix(self, recording_id: str, drums_db: float | None = None, bass_db: float | None = None,
-            base_revision: int | None = None, relative: bool = False, request_id: str | None = None) -> dict:
+            base_revision: int | None = None, relative: bool = False, request_id: str | None = None,
+            semitones: float | None = None) -> dict:
         if request_id:
             prev = self.cat.request_result(request_id)
             if prev:
@@ -252,16 +253,20 @@ class Ops:
             base = self.cat.one("SELECT * FROM renders WHERE recording_id=? AND revision=?", recording_id, base_revision)
             if not base:
                 raise KeyError(f"revisão base v{base_revision} inexistente")
-        bp = json.loads(base["params"]) if base else {"drums_db": 0.0, "bass_db": 0.0}
+        bp = {"drums_db": 0.0, "bass_db": 0.0, "semitones": 0.0, **(json.loads(base["params"]) if base else {})}
         if relative:
             d_db = bp["drums_db"] + (drums_db or 0.0)
             b_db = bp["bass_db"] + (bass_db or 0.0)
         else:
             d_db = bp["drums_db"] if drums_db is None else drums_db
             b_db = bp["bass_db"] if bass_db is None else bass_db
+        st = bp["semitones"] if semitones is None else semitones
         sep = self._latest_sep(rec)
         params = {"drums_db": round(d_db, 3), "bass_db": round(b_db, 3), "preset": "natural",
                   "target_lufs": self.s.target_lufs, "ceiling_dbtp": self.s.ceiling_dbtp}
+        if st:
+            from .audio.pitch import PITCH_ENGINE
+            params.update(semitones=round(float(st), 2), pitch_engine=PITCH_ENGINE)
         rkey = key_of({"drums": sep["drums_sha256"], "bass": sep["bass_sha256"], "params": params, "dsp": DSP_VERSION})
         same = self.cat.one("SELECT * FROM renders WHERE recording_id=? AND render_key=?", recording_id, rkey)
         if same:
@@ -273,6 +278,19 @@ class Ops:
         sdir = self._abs(sep["rel_dir"])
         d, sr = aio.read(sdir / "drums.wav")
         b, _ = aio.read(sdir / "bass.wav")
+        pitch_info = None
+        if st:
+            from .audio import pitch
+            shifted = self._abs(f"derived/{sep['key']}/bass_{float(st):+.2f}st_{pitch.PITCH_ENGINE}.wav")
+            if not shifted.exists():
+                pitch.rubberband_shift(sdir / "bass.wav", shifted, float(st))
+            bs, _ = aio.read(shifted)
+            if bs.shape != b.shape:
+                raise ValueError(f"transposição mudou o comprimento: {bs.shape} vs {b.shape}")
+            lag = pitch.measure_lag(b, bs, sr)
+            b = pitch.align(bs, lag)
+            pitch_info = {"semitones": float(st), "engine": pitch.PITCH_ENGINE, "atraso_compensado_amostras": lag,
+                          "atraso_compensado_ms": round(lag / sr * 1000, 2)}
         raw = render_mix(d, b, d_db, b_db)
         m_raw = loudness.measure(raw, sr)
         g, limited = loudness.plan_gain(m_raw["integrated_lufs"], m_raw["true_peak_dbtp"], self.s.target_lufs,
@@ -290,6 +308,7 @@ class Ops:
             "teto_respeitado": m_out["true_peak_dbtp"] <= self.s.ceiling_dbtp + 0.05,
             "mono": loudness.measure(x_chk.mean(axis=1, keepdims=True), sr),
             "stems": json.loads(sep["manifest"]).get("stems_check"),
+            "transposicao": pitch_info,
         }
         meta = {"recording": {"id": recording_id, "artist": rec["artist"], "title": rec["title"], "version": rec["version"]},
                 "revision": rev, "parent_revision": base["revision"] if base else None, "separation_key": sep["key"],
@@ -301,7 +320,8 @@ class Ops:
         out = {"recording_id": recording_id, "revision": rev, "reused_render": False, "reused_stems": True,
                "new_remote_jobs": 0, "render": f"{self._rel(rdir)}/vs_stereo.wav", "status": "review",
                "pending": ["listening_approval"], "common_gain_db": g, "peak_limited": limited,
-               "lufs": m_out["integrated_lufs"], "true_peak_dbtp": m_out["true_peak_dbtp"]}
+               "lufs": m_out["integrated_lufs"], "true_peak_dbtp": m_out["true_peak_dbtp"],
+               "semitones": float(st or 0)}
         with self.cat.tx():
             self.cat.db.execute(
                 "INSERT INTO renders(id,recording_id,revision,separation_key,parent_id,render_key,params,metrics,rel_dir,status,"

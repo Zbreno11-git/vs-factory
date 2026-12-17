@@ -2,12 +2,18 @@
 
 > Arquivo de trabalho: descreve a sessão atual. Atualizado a cada etapa.
 
-## ▶️ RETOMAR AQUI — 16/12/2026, fim da tarde (America/Sao_Paulo)
+## ▶️ RETOMAR AQUI — 17/12/2026, noite (America/Sao_Paulo)
 
-**Estado:** árvore limpa ao fechar · último commit no GitHub (`main`) · execuções em background: nenhuma · travas: nenhuma
+**Estado:** sessão 2 com a música real feita; troca de tom no produto (`vs mix --semitones`). Execuções em
+background: nenhuma.
 
-**Próximo passo exato:** no PC, colocar `MVSEP_API_KEY` em `%USERPROFILE%\VSFactory\vs-factory\.env`, rodar
-`vs doctor` (esperado `mvsep_api_key_presente: true`) e abrir a Sessão 2 de `docs/SESSOES.md`.
+**Próximo passo exato:** Sessão 2b, item 2: métrica. Tennessee Whiskey (`r0f8165dc`) saiu a 150 BPM em 12/8; o
+click e o pré-roll estão errados. Implementar `vs grid --beats-per-bar/--bpm` (correção humana) e detectar
+meio/dobro/triplo antes de gerar o `vs_live` dela.
+
+**Não esquecer (só existe aqui):**
+- Tennessee Whiskey: separação local `a1a789d3…`, MVSEP `b3bdd801…`; prévias em `dados\previas` e MP3 nos arquivos do projeto.
+- Estudo Signalsmith em `%USERPROFILE%\VSFactory\estudos\signalsmith` (pode apagar; resultado em D13).
 
 **Checkpoints da sessão 1:**
 | C | Fecha quando | Estado |

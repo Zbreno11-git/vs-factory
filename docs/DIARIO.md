@@ -14,7 +14,12 @@ Teste de −2 semitons só no baixo (Rubber Band no FFmpeg): 9 s, mesmo comprime
 **Achado.** Beat This! deu 150 BPM em 12/8 (contou colcheias): click errado; métrica precisa de correção humana.
 yt-dlp no Windows precisou de `yt-dlp[default]` + `deno` (pip). MSST recebia FLAC renomeado para `input.wav` (corrigido).
 
-**Não verificado.** Escuta do Breno no baixo transposto; A/B em rock denso e pop.
+**Depois.** Breno ouviu −2, −4 e +4 só no baixo e aprovou para palco: D13 aceito. Comparado o Signalsmith Stretch
+(com autorização dele): perde 3,6–6,8 dB de ataque contra ±0,9 dB do Rubber Band `crisp`. Entrou `vs mix
+--semitones N` (CLI e MCP), com baixo transposto em cache e atraso compensado. Teste de altura media pelo pico do
+espectro e falhou à toa (ERROS 3). 30 testes no container.
+
+**Não verificado.** `--semitones` rodado no PC pela CLI; A/B em rock denso e pop.
 
 ## 16/12/2026 — Sessão 1: do zero a uma base validada no PC do Breno
 

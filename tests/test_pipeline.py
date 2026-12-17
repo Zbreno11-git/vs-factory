@@ -56,5 +56,11 @@ def test_pipeline_local(tmp_path, write_wav):
     live = ops.live(rid, 2, preroll_bars=2)
     assert live["preroll_samples"] == 176400 and live["preroll_pulses"] == 8
     assert live["qc"]["L_mudo_no_preroll"] and live["qc"]["canais_independentes"]
+    import shutil as _sh, subprocess as _sp
+    if _sh.which("ffmpeg") and "rubberband" in _sp.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout:
+        t1 = ops.mix(rid, semitones=-2, request_id="tom-1")
+        assert t1["revision"] == 3 and t1["semitones"] == -2 and t1["new_remote_jobs"] == 0
+        assert ops.mix(rid, semitones=-2)["reused_render"]
+        assert ops.cat.one("SELECT COUNT(*) n FROM separations")["n"] == 1
     rv = ops.review(rid)
-    assert [r["params"]["bass_db"] for r in rv["revisoes"]] == [0.0, -1.5]
+    assert [r["params"]["bass_db"] for r in rv["revisoes"]][:2] == [0.0, -1.5]
