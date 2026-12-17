@@ -48,3 +48,17 @@ def test_grade_limpa_tem_confianca_alta():
 def test_poucas_batidas():
     with pytest.raises(ValueError):
         g([0, 1, 2], [0])
+
+
+def test_nivel_que_cobre_mais_tempo_vence():
+    # metade das batidas em colcheias, mas só 1/3 do tempo: o nível é o de semínima
+    b = list(np.arange(0, 40, 0.6)) + list(np.arange(40, 60, 0.3)) + list(np.arange(60, 66, 0.6))
+    assert abs(g(b, b[::4])["bpm"] - 100) < 1
+
+
+def test_inicio_de_compasso_perdido_nao_derruba_o_compasso():
+    b = list(np.arange(0, 60, 0.5))
+    d = [x for i, x in enumerate(b[::4]) if i % 3]      # detector perde 1 de cada 3 inícios
+    r = g(b, d)
+    assert r["beats_por_compasso"] == 4 and r["confianca"]["compassos_consistentes_pct"] == 100.0
+    assert len(r["downbeats"]) == 30

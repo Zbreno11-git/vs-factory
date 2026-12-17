@@ -27,9 +27,12 @@ def detect(audio_path: Path, checkpoint: str | None = None) -> dict:
 
 
 def _dominant_period(iv: np.ndarray) -> float:
-    """Período mais frequente (pico do histograma em escala log, bins de 1/20 de oitava)."""
-    lg = np.log2(iv[(iv > 0.15) & (iv < 2.5)])
-    h, e = np.histogram(lg, bins=np.arange(np.log2(0.15), np.log2(2.5), 0.05))
+    """Período que cobre mais tempo da música (histograma em escala log, bins de 1/20 de oitava, cada intervalo
+    pesando a própria duração). Contar intervalos favorece o nível rápido: num trecho em colcheias o detector
+    produz o dobro de intervalos no mesmo tempo (Paradise City: 258 intervalos a ~100 BPM contra 257 a ~210)."""
+    ok = (iv > 0.15) & (iv < 2.5)
+    lg = np.log2(iv[ok])
+    h, e = np.histogram(lg, bins=np.arange(np.log2(0.15), np.log2(2.5), 0.05), weights=iv[ok])
     k = int(np.argmax(h))
     sel = lg[(lg >= e[k] - 0.05) & (lg < e[k + 1] + 0.05)]
     return float(2 ** np.median(sel))
@@ -95,31 +98,37 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
     grid, skipped, inserted = normalize_level(raw, P0)
     giv = np.diff(grid)
     bpm = float(60.0 / np.median(giv))
-    # compasso: inícios detectados presos na batida mais próxima (até 1/4 de período)
+    # compasso: inícios detectados presos na batida mais próxima (até 1/4 de período). O detector perde inícios
+    # de compasso com frequência; por isso o compasso é a fórmula (tempos e fase) com que mais inícios detectados
+    # concordam, e a grade de compassos é regular a partir dela.
     snapped = []
     for d in rawd:
         k = int(np.argmin(np.abs(grid - d)))
         if abs(grid[k] - d) < 0.25 * np.median(giv) and (not snapped or k > snapped[-1]):
             snapped.append(k)
-    counts = np.diff(snapped) if len(snapped) > 1 else np.array([], int)
+    idx = np.asarray(snapped, int)
+
+    def agreement(n: int) -> tuple[float, int]:
+        if idx.size == 0:
+            return 0.0, 0
+        ph = np.bincount(idx % n, minlength=n)
+        return float(ph.max() / idx.size), int(np.argmax(ph))
+
     if beats_per_bar:
         bpb = int(beats_per_bar)
-        first = snapped[0] if snapped else 0
-        first %= bpb
-        down_idx = list(range(first, grid.size, bpb))
-        bar_ok = None
-    else:
-        vals, cnt = np.unique(counts, return_counts=True) if counts.size else (np.array([]), np.array([]))
-        bpb = int(vals[np.argmax(cnt)]) if vals.size else None
-        bar_ok = float(cnt.max() / cnt.sum()) if cnt.size else 0.0
-        down_idx = snapped
+    else:   # empate: 4, 6, 3, 2 (o múltiplo vence: 2 sempre "concorda" com 4, e 3 com 6)
+        scores = {n: agreement(n)[0] for n in (4, 6, 3, 2)}
+        best = max(scores.values())
+        bpb = next(n for n in (4, 6, 3, 2) if scores[n] >= best - 0.05)
+    bar_ok, phase = agreement(bpb)
+    down_idx = list(range(phase, grid.size, bpb))
     loc = local_bpm(grid)
     fixed = (skipped + inserted) / max(1, raw.size)
     motivos = []
     if fixed > 0.05:
         motivos.append(f"{fixed:.0%} das batidas do detector estavam em outro nível (subdivisão ou tempo faltando) e foram corrigidas")
-    if bar_ok is not None and bar_ok < 0.8:
-        motivos.append(f"só {bar_ok:.0%} dos compassos têm {bpb} tempos")
+    if not beats_per_bar and bar_ok < 0.8:
+        motivos.append(f"só {bar_ok:.0%} dos inícios de compasso detectados caem num compasso regular de {bpb}")
     if loc and (max(loc) - min(loc)) > 0.12 * bpm:
         motivos.append(f"andamento varia de {min(loc):.0f} a {max(loc):.0f} BPM ao longo da música")
     alternativas = [round(bpm / 2, 1), round(bpm * 2, 1)]
@@ -138,7 +147,7 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         "bpm_fim": round(float(60 / np.median(giv[-8:])), 1), "bpm_local_10s": loc,
         "beats_por_compasso": bpb, "alternativas_bpm": alternativas,
         "confianca": {"nivel": nivel, "corrigidas_pct": round(100 * fixed, 1), "puladas": skipped, "inseridas": inserted,
-                      "compassos_consistentes_pct": None if bar_ok is None else round(100 * bar_ok, 1),
+                      "compassos_consistentes_pct": round(100 * bar_ok, 1),
                       "motivos": motivos},
         "informado": {"bpm": bpm_hint, "beats_por_compasso": beats_per_bar},
         "downbeat_confirmado": bool(confirmed), "correcoes": [],
