@@ -31,6 +31,8 @@ class Settings:
     msst_config: str | None = None
     msst_ckpt: str | None = None
     beat_ckpt: str | None = None
+    rubberband_bin: str | None = None
+    pitch_engine: str | None = None
     target_lufs: float = -18.0
     ceiling_dbtp: float = -1.5
 
@@ -54,6 +56,8 @@ class Settings:
             "msst_configurado": all([self.msst_python, self.msst_dir, self.msst_config, self.msst_ckpt]),
             "beat_this_instalado": _has_module("beat_this"),
             "beat_ckpt_local": self.beat_ckpt,
+            "rubberband_r3": bool(self.rubberband_bin and Path(self.rubberband_bin).exists()),
+            "motor_de_tom": self.pitch_engine or ("r3-formant" if self.rubberband_bin else "r2"),
             "mcp_instalado": _has_module("mcp"),
             "espaco_livre_gb": round(shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.cwd()).free / 1e9, 1),
         }
@@ -76,4 +80,6 @@ def load_settings(data_dir: str | Path | None = None) -> Settings:
         msst_config=os.environ.get("VS_MSST_CONFIG") or None,
         msst_ckpt=os.environ.get("VS_MSST_CKPT") or None,
         beat_ckpt=os.environ.get("VS_BEAT_CKPT") or None,
+        rubberband_bin=os.environ.get("VS_RUBBERBAND_BIN") or None,
+        pitch_engine=os.environ.get("VS_PITCH_ENGINE") or None,
     )

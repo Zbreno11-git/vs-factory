@@ -60,3 +60,14 @@ def test_limite_de_transposicao(tmp_path):
 def test_align_desloca_sem_mudar_comprimento():
     x = np.zeros((10, 2)); x[5] = 1
     assert align(x, 2)[3, 0] == 1 and align(x, -2)[7, 0] == 1 and align(x, 2).shape == x.shape
+
+
+def test_escolha_do_motor():
+    from vs_factory.audio.pitch import ENGINES, engine_name
+    assert engine_name(None, None) == ENGINES["r2"]
+    assert engine_name(None, "rb.exe") == ENGINES["r3-formant"]
+    assert engine_name("r3", "rb.exe") == ENGINES["r3"]
+    with pytest.raises(ValueError):
+        engine_name("r3", None)
+    with pytest.raises(ValueError):
+        engine_name("r9", "rb.exe")

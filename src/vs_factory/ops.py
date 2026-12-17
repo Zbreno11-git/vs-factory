@@ -264,9 +264,11 @@ class Ops:
         sep = self._latest_sep(rec)
         params = {"drums_db": round(d_db, 3), "bass_db": round(b_db, 3), "preset": "natural",
                   "target_lufs": self.s.target_lufs, "ceiling_dbtp": self.s.ceiling_dbtp}
+        engine = None
         if st:
-            from .audio.pitch import PITCH_ENGINE
-            params.update(semitones=round(float(st), 2), pitch_engine=PITCH_ENGINE)
+            from .audio.pitch import engine_name
+            engine = engine_name(self.s.pitch_engine, self.s.rubberband_bin)
+            params.update(semitones=round(float(st), 2), pitch_engine=engine)
         rkey = key_of({"drums": sep["drums_sha256"], "bass": sep["bass_sha256"], "params": params, "dsp": DSP_VERSION})
         same = self.cat.one("SELECT * FROM renders WHERE recording_id=? AND render_key=?", recording_id, rkey)
         if same:
@@ -281,15 +283,15 @@ class Ops:
         pitch_info = None
         if st:
             from .audio import pitch
-            shifted = self._abs(f"derived/{sep['key']}/bass_{float(st):+.2f}st_{pitch.PITCH_ENGINE}.wav")
+            shifted = self._abs(f"derived/{sep['key']}/bass_{float(st):+.2f}st_{engine}.wav")
             if not shifted.exists():
-                pitch.rubberband_shift(sdir / "bass.wav", shifted, float(st))
+                pitch.rubberband_shift(sdir / "bass.wav", shifted, float(st), engine, self.s.rubberband_bin)
             bs, _ = aio.read(shifted)
             if bs.shape != b.shape:
                 raise ValueError(f"transposição mudou o comprimento: {bs.shape} vs {b.shape}")
             lag = pitch.measure_lag(b, bs, sr)
             b = pitch.align(bs, lag)
-            pitch_info = {"semitones": float(st), "engine": pitch.PITCH_ENGINE, "atraso_compensado_amostras": lag,
+            pitch_info = {"semitones": float(st), "engine": engine, "atraso_compensado_amostras": lag,
                           "atraso_compensado_ms": round(lag / sr * 1000, 2)}
         raw = render_mix(d, b, d_db, b_db)
         m_raw = loudness.measure(raw, sr)
