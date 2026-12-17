@@ -350,9 +350,12 @@ class Ops:
             raw_b = old.get("beats_brutos", old["beats"])
             raw_d = old.get("downbeats_brutos", old["downbeats"])
             timing, version = old.get("timing", {}), old.get("version", gridmod.BEAT_THIS_SHA)
+            changed = bool(bpm or beats_per_bar)
             if old.get("informado"):        # correção anterior do Breno vale até ele mudar
                 bpm = bpm or old["informado"].get("bpm")
                 beats_per_bar = beats_per_bar or old["informado"].get("beats_por_compasso")
+            # conferência de ouvido continua valendo se ninguém mudou andamento/compasso
+            confirm = confirm or (bool(old.get("downbeat_confirmado")) and not changed)
         else:
             asset = self.cat.one("SELECT * FROM assets WHERE sha256=?", rec["selected_asset"])
             det = gridmod.detect(self._abs(asset["rel_path"]), self.s.beat_ckpt)
