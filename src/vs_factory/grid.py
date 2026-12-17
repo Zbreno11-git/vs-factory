@@ -118,8 +118,8 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
         bpb = int(beats_per_bar)
     else:   # empate: 4, 6, 3, 2 (o múltiplo vence: 2 sempre "concorda" com 4, e 3 com 6)
         scores = {n: agreement(n)[0] for n in (4, 6, 3, 2)}
-        best = max(scores.values())
-        bpb = next(n for n in (4, 6, 3, 2) if scores[n] >= best - 0.05)
+        best = max(scores.values())   # 85 %: dados reais têm inícios fora do lugar; 2 e 3 sempre pontuam mais
+        bpb = next(n for n in (4, 6, 3, 2) if scores[n] >= 0.85 * best)
     bar_ok, phase = agreement(bpb)
     down_idx = list(range(phase, grid.size, bpb))
     loc = local_bpm(grid)
