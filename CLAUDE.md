@@ -51,7 +51,7 @@ real do repertório com fonte autorizada.
 | Render | numpy float64 é a referência; FFmpeg `amix normalize=0` só como verificação cruzada. Reabre se precisar de efeitos com latência |
 | Medidor | FFmpeg `loudnorm print_format=json` (2 casas). Nunca o Summary do `ebur128` (1 casa) |
 | Alvo de nível | −18 LUFS integrados, teto −1,5 dBTP, ganho comum linear (`plan_gain`). Reabre após a passagem de som real |
-| Grade | Beat This! `final0` na mix original (nunca no baixo solo). Downbeat só acentua após confirmação humana |
+| Grade | Beat This! `final0` na mix original (nunca no baixo solo). O detector troca de nível no meio da música: a grade é normalizada para um período só (`grid.normalize_level`), compasso por pares de inícios em trecho limpo, nota de confiança. `vs grid --bpm/--beats-per-bar/--confirmar` (correção do Breno, sem rodar o modelo de novo); `vs click-check` = música + click para conferir. `vs live` recusa confiança baixa não conferida. Downbeat só acentua após confirmação humana |
 | Click | Seno curto com envelope; pulsos em `round(t·sr)`; pré-roll com BPM do início da grade ou informado |
 | Tom | Transpor só o baixo (Rubber Band), bateria intocada, compensar atraso medido (D13). `vs mix --semitones N` (±7). Motor R3 com formante (CLI do Rubber Band 4, `VS_RUBBERBAND_BIN`); R2 do FFmpeg se faltar o binário. Transcrição para MIDI foi testada e reprovada ("sem feeling"). Reabre se a escuta reprovar o timbre |
 | Frontend | Nenhum nesta etapa (decisão do Breno). Reabre quando ele pedir |

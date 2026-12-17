@@ -10,6 +10,7 @@
 | 1 | Recortei trechos de áudio por tempo arredondado nas duas pontas | 1 | Recorte = início arredondado + comprimento fixo em amostras |
 | 2 | Assumi que um arquivo do container existia no PC | 1 | Caminho de dado vem de `VS_DATA_DIR`/inbox, nunca de pasta de estudo |
 | 3 | Medi altura pelo pico do espectro num sinal processado | 1 | Altura = média ponderada pela energia na faixa, tolerância em cents |
+| 4 | Resumi a saída do detector de batidas pela mediana | 1 | Andamento = nível que cobre mais tempo; conferir troca de nível por trecho |
 
 ---
 
@@ -39,3 +40,15 @@ Rubber Band estava certo: num tom puro, o phase vocoder oscila ±3 Hz em torno d
 > **Em áudio processado, o pico é instável; a média ponderada pela energia é a medida.**
 
 **O antídoto:** frequência média na faixa da fundamental e tolerância em cents (50 = meio semitom), testada em −4, −2 e +4.
+
+### 4. Resumi a saída do detector de batidas pela mediana
+
+**17/12/2026 — grade de By and By, Paradise City e Tennessee Whiskey.** `bpm_mediana` deu 188 BPM numa música a
+~100: o Beat This! (sem DBN) marca colcheias em alguns trechos e perde tempos em outros, e a mediana dos intervalos
+caiu no nível rápido. Contar intervalos favorece o nível rápido (o dobro de intervalos no mesmo tempo); os inícios de
+compasso também viram meio compasso nesses trechos. Pego quando o Breno pediu confiança nos andamentos.
+
+> **Saída de detector de batida é por trecho; um número só esconde a troca de nível.**
+
+**O antídoto:** BPM local em janelas de 10 s antes de concluir; nível pelo tempo coberto; compasso só com inícios de
+trechos sem correção; arquivo de conferência (música + click) para o ouvido do Breno.

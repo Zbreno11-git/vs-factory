@@ -15,6 +15,10 @@ meio/dobro/triplo antes de gerar o `vs_live` dela.
 (`r886b5953`) tem local `b0c6bcbe…` e MVSEP `8e999ea1…`; a v3 (Ré, R3) saiu da MVSEP. Falta escolher a separação por
 preferência/aprovação.
 
+**Grade (17/12 noite):** By and By 100 BPM 4/4 (detector); Paradise City 100 BPM, 94→113, 4/4 informado por mim
+(o detector achou 2); Tennessee Whiskey 50 BPM 4/4 informado por mim (12/8, pulso na semínima pontuada). Nenhuma
+confirmada: aguardando o Breno ouvir os arquivos de conferência.
+
 **Não esquecer (só existe aqui):**
 - Tennessee Whiskey: separação local `a1a789d3…`, MVSEP `b3bdd801…`; prévias em `dados\previas` e MP3 nos arquivos do projeto.
 - Estudo Signalsmith em `%USERPROFILE%\VSFactory\estudos\signalsmith` (pode apagar; resultado em D13).

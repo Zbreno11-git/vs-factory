@@ -172,7 +172,7 @@ def summarize(beats: np.ndarray, downbeats: np.ndarray, source: str, version: st
     loc = local_bpm(grid)
     fixed = (skipped + inserted) / max(1, raw.size)
     motivos = []
-    if fixed > 0.05:
+    if fixed > 0.05 and not bpm_hint:          # com andamento informado, pular subdivisões é o esperado
         motivos.append(f"{fixed:.0%} das batidas do detector estavam em outro nível (subdivisão ou tempo faltando) e foram corrigidas")
     if not beats_per_bar and bar_ok < 0.8:
         motivos.append(f"só {bar_ok:.0%} dos inícios de compasso detectados caem num compasso regular de {bpb}")
